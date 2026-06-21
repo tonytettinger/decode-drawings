@@ -1,7 +1,21 @@
+const BALL_RADIUS = 3;
+const DISTANCE_BETWEEN_BALLS = 9;
+const PEN_HEIGHT = 18;
+const INITIAL_Z_OFFSET = 18;
+
+const INITIAL_CAMERA_POSITION = {
+  x: 0,
+  y: PEN_HEIGHT,
+  z: INITIAL_Z_OFFSET,
+};
+
 const uploadVideoButton = document.querySelector("#video-upload");
 const video = document.getElementById("video-player");
 const videoCanvas = document.getElementById("video-canvas");
 const segmentationCanvas = document.getElementById("segmentation-canvas");
+const outputCanvas = document.getElementById("output-canvas");
+const BALLS = initializeBalls();
+drawOutput();
 
 uploadVideoButton.addEventListener("change", (e) => {
   const media = URL.createObjectURL(e.srcElement.files[0]);
@@ -73,4 +87,47 @@ function activateImagePoints(r, g, b, activation, rgbCount) {
   if (newG) rgbCount[1] += 1;
   if (newB) rgbCount[2] += 1;
   return [newR, newG, newB, 255];
+}
+
+function initializeBalls() {
+  const triangleLength = DISTANCE_BETWEEN_BALLS;
+  const left = -triangleLength / 2;
+  const right = triangleLength / 2;
+  const triangleHeight = (triangleLength * Math.sqrt(3)) / 2;
+  const bottom = PEN_HEIGHT - triangleHeight / 3;
+  const top = PEN_HEIGHT + (triangleHeight / 3) * 2;
+
+  const radius = BALL_RADIUS;
+
+  return [
+    { x: 0, y: top, z: 0, color: "red", radius },
+    { x: left, y: bottom, z: 0, color: "blue", radius },
+    { x: right, y: bottom, z: 0, color: "green", radius },
+  ];
+}
+
+function drawOutput() {
+  const ctx = outputCanvas.getContext("2d");
+
+  ctx.textBaseline = "top";
+  ctx.font = "10px Arial";
+  ctx.fillText("Top view", 5, 5);
+  ctx.save();
+  ctx.translate(outputCanvas.width / 2, outputCanvas.height / 2);
+  ctx.scale(1, 1);
+
+  for (let i = BALLS.length - 1; i >= 0; i--) {
+    const { x, z, color, radius } = BALLS[i];
+    ctx.beginPath();
+    ctx.arc(x, z, radius, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  ctx.beginPath();
+  const { x, z } = INITIAL_CAMERA_POSITION;
+  ctx.arc(x, z, 2, 0, Math.PI * 2);
+  ctx.fillStyle = "black";
+  ctx.fill();
+  ctx.restore();
 }
