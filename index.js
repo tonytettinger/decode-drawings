@@ -29,22 +29,32 @@ function loop() {
     video.videoWidth,
     video.videoHeight,
   );
-  console.log(imageData);
-  const processedImageData = processImageData(imageData, segmentationCtx);
+  let rgbCount = [0, 0, 0];
+  const processedImageData = processImageData(
+    imageData,
+    segmentationCtx,
+    rgbCount,
+  );
+  console.log(rgbCount);
+  const rgbRadiuses = rgbCount.map((color) => circleRadius(color));
+  console.log(rgbRadiuses);
   segmentationCtx.putImageData(processedImageData, 0, 0);
   requestAnimationFrame(loop);
 }
 
-function processImageData(imageData, segmentationCtx) {
+function circleRadius(area) {
+  return Math.sqrt(area / Math.PI);
+}
+
+function processImageData(imageData, segmentationCtx, rgbCount) {
   const { width, height, data } = imageData;
   const outputData = segmentationCtx.createImageData(width, height);
-  console.log("output", outputData);
   for (let i = 0; i < data.length; i += 4) {
     const red = data[i];
     const green = data[i + 1];
     const blue = data[i + 2];
 
-    const newPoint = activateImagePoints(red, green, blue, 50);
+    const newPoint = activateImagePoints(red, green, blue, 50, rgbCount);
 
     outputData.data.set(newPoint, i);
   }
@@ -52,12 +62,15 @@ function processImageData(imageData, segmentationCtx) {
   return outputData;
 }
 
-function activateImagePoints(r, g, b, activation) {
+function activateImagePoints(r, g, b, activation, rgbCount) {
   const diffR = r - (g + b) / 2;
   const diffG = g - (r + b) / 2;
   const diffB = b - (r + g) / 2;
   const newR = diffR > activation ? 255 : 0;
   const newG = diffG > activation ? 255 : 0;
   const newB = diffB > activation ? 255 : 0;
+  if (newR) rgbCount[0] += 1;
+  if (newG) rgbCount[1] += 1;
+  if (newB) rgbCount[2] += 1;
   return [newR, newG, newB, 255];
 }
