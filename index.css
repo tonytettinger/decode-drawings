@@ -1,7 +1,12 @@
 video {
-  visibility: hidden;
+  display: none;
 }
 
 canvas {
   width: 100%;
+}
+
+#segmentation-canvas {
+  background-color: grey;
+  border: 1px solid black;
 }
