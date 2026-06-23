@@ -59,8 +59,14 @@ function loop() {
   const apparentRGBRadii = rgbCount.map((colorCount) =>
     circleRadius(colorCount),
   );
+
+  const apparentBallRadii = [
+    apparentRGBRadii[0], // red
+    apparentRGBRadii[2], // blue
+    apparentRGBRadii[1], // green
+  ];
   if (!initialApparentRadii) {
-    initialApparentRadii = apparentRGBRadii;
+    initialApparentRadii = apparentBallRadii;
   }
 
   const ratios = INITIAL_DISTANCES_FROM_BALLS.map(
@@ -68,7 +74,7 @@ function loop() {
   );
 
   const currentDistancesFromCamera = calculateCurrentDistancesFromCamera(
-    apparentRGBRadii,
+    apparentBallRadii,
     ratios,
   );
 
@@ -182,7 +188,7 @@ function drawOutput(currentDistancesFromCamera) {
   for (let i = 0; i < cameraLine.length; i++) {
     const { x: cameraX, z: cameraZ } = cameraLine[i];
     ctx.beginPath();
-    ctx.arc(cameraX, cameraZ, 0.5, 0, Math.PI * 2);
+    ctx.arc(cameraX, cameraZ, 0.25, 0, Math.PI * 2);
     ctx.fillStyle = "black";
     ctx.fill();
   }

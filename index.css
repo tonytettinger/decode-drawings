@@ -15,7 +15,7 @@ canvas {
 
 #output-canvas {
   background-color: grey;
-  width: 600px;
-  height: 400px;
+  width: 1000px;
+  height: 650px;
   border: 1px solid black;
 }
