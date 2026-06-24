@@ -65,31 +65,24 @@ function loop() {
     apparentRGBRadii[2], // blue
     apparentRGBRadii[1], // green
   ];
+
   if (!initialApparentRadii) {
     initialApparentRadii = apparentBallRadii;
   }
 
-  const ratios = INITIAL_DISTANCES_FROM_BALLS.map(
-    (distance, idx) => distance / initialApparentRadii[idx],
-  );
+  const distancesFromBalls = [];
+  for (let i = 0; i < apparentBallRadii.length; i++) {
+    const ratio = initialApparentRadii[i] / apparentBallRadii[i];
+    distancesFromBalls[i] = ratio * INITIAL_DISTANCES_FROM_BALLS[i];
+  }
 
-  const currentDistancesFromCamera = calculateCurrentDistancesFromCamera(
-    apparentBallRadii,
-    ratios,
-  );
-
-  const { x, z } = cameraPositionCoordinates(currentDistancesFromCamera);
+  const { x, z } = cameraPositionCoordinates(distancesFromBalls);
   cameraPosition.x = x;
   cameraPosition.z = z;
   cameraLine.push({ x, z });
   segmentationCtx.putImageData(processedImageData, 0, 0);
-  drawOutput(currentDistancesFromCamera);
-
+  drawOutput(distancesFromBalls);
   requestAnimationFrame(loop);
-}
-
-function calculateCurrentDistancesFromCamera(apparent_radii, ratios) {
-  return apparent_radii.map((radius, idx) => radius * ratios[idx]);
 }
 
 function circleRadius(area) {
