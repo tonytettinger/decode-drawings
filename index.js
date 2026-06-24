@@ -15,9 +15,13 @@ const videoCanvas = document.getElementById("video-canvas");
 const segmentationCanvas = document.getElementById("segmentation-canvas");
 const outputCanvas = document.getElementById("output-canvas");
 const BALLS = initializeBalls();
-const INITIAL_DISTANCES_FROM_BALLS = BALLS.map((b) =>
-  distance3D(b, INITIAL_CAMERA_POSITION),
-);
+const INITIAL_DISTANCES_FROM_BALLS = {};
+for (const ball of BALLS) {
+  INITIAL_DISTANCES_FROM_BALLS[ball.color] = distance3D(
+    ball,
+    INITIAL_CAMERA_POSITION,
+  );
+}
 
 uploadVideoButton.addEventListener("change", (e) => {
   const media = URL.createObjectURL(e.srcElement.files[0]);
@@ -34,13 +38,13 @@ function initCanvas() {
   segmentationCanvas.height = video.videoHeight;
   loop();
 }
-let initialApparentRadii = null;
+let initialApparentRadii;
 let cameraPosition = { ...INITIAL_CAMERA_POSITION };
 let cameraLine = [];
+let distancesFromBalls = { red: 0, green: 0, blue: 0 };
 
 function loop() {
-  const rgbCount = [0, 0, 0];
-
+  const rgbCount = { red: 0, green: 0, blue: 0 };
   const videoCtx = videoCanvas.getContext("2d");
   const segmentationCtx = segmentationCanvas.getContext("2d");
   videoCtx.drawImage(video, 0, 0);
@@ -56,24 +60,15 @@ function loop() {
     segmentationCtx,
     rgbCount,
   );
-  const apparentRGBRadii = rgbCount.map((colorCount) =>
-    circleRadius(colorCount),
-  );
 
-  const apparentBallRadii = [
-    apparentRGBRadii[0], // red
-    apparentRGBRadii[2], // blue
-    apparentRGBRadii[1], // green
-  ];
-
+  const apparentBallRadii = mapValues(rgbCount, circleRadius);
   if (!initialApparentRadii) {
     initialApparentRadii = apparentBallRadii;
   }
 
-  const distancesFromBalls = [];
-  for (let i = 0; i < apparentBallRadii.length; i++) {
-    const ratio = initialApparentRadii[i] / apparentBallRadii[i];
-    distancesFromBalls[i] = ratio * INITIAL_DISTANCES_FROM_BALLS[i];
+  for (const color in apparentBallRadii) {
+    const ratio = initialApparentRadii[color] / apparentBallRadii[color];
+    distancesFromBalls[color] = ratio * INITIAL_DISTANCES_FROM_BALLS[color];
   }
 
   const { x, z } = cameraPositionCoordinates(distancesFromBalls);
@@ -89,6 +84,10 @@ function circleRadius(area) {
   return Math.sqrt(area / Math.PI);
 }
 
+function mapValues(obj, fn) {
+  return Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, fn(v)]));
+}
+
 function processImageData(imageData, segmentationCtx, rgbCount) {
   const { width, height, data } = imageData;
   const outputData = segmentationCtx.createImageData(width, height);
@@ -97,7 +96,6 @@ function processImageData(imageData, segmentationCtx, rgbCount) {
     const green = data[i + 1];
     const blue = data[i + 2];
     const newPoint = activateImagePoints(red, green, blue, 50, rgbCount);
-
     outputData.data.set(newPoint, i);
   }
 
@@ -105,8 +103,8 @@ function processImageData(imageData, segmentationCtx, rgbCount) {
 }
 
 function cameraPositionCoordinates(currentDistancesFromCamera) {
-  const b = currentDistancesFromCamera[1];
-  const c = currentDistancesFromCamera[2];
+  const b = currentDistancesFromCamera.blue;
+  const c = currentDistancesFromCamera.green;
   const a = DISTANCE_BETWEEN_BALLS;
   const x = (b ** 2 - c ** 2 - a ** 2) / (2 * a);
   const z = Math.sqrt(c ** 2 - x ** 2);
@@ -121,9 +119,9 @@ function activateImagePoints(r, g, b, activation, rgbCount) {
   const newR = diffR > activation ? 255 : 0;
   const newG = diffG > activation ? 255 : 0;
   const newB = diffB > activation ? 255 : 0;
-  if (newR) rgbCount[0] += 1;
-  if (newG) rgbCount[1] += 1;
-  if (newB) rgbCount[2] += 1;
+  if (newR) rgbCount.red += 1;
+  if (newG) rgbCount.green += 1;
+  if (newB) rgbCount.blue += 1;
   return [newR, newG, newB, 255];
 }
 
@@ -165,7 +163,7 @@ function drawOutput(currentDistancesFromCamera) {
     ctx.fill();
 
     ctx.beginPath();
-    ctx.arc(x, z, currentDistancesFromCamera[i], 0, Math.PI * 2);
+    ctx.arc(x, z, currentDistancesFromCamera[BALLS[i].color], 0, Math.PI * 2);
     ctx.strokeStyle = color;
     ctx.stroke();
   }
