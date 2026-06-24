@@ -20,8 +20,7 @@ function initCanvas() {
   loop();
 }
 let initialApparentRadii;
-let cameraPosition = { ...INITIAL_CAMERA_POSITION };
-let distancesFromBalls = { red: 0, green: 0, blue: 0 };
+const cameraPosition = { ...INITIAL_CAMERA_POSITION };
 
 function loop() {
   const rgbCount = { red: 0, green: 0, blue: 0 };
@@ -41,21 +40,13 @@ function loop() {
     rgbCount,
   );
 
-  const apparentBallRadii = mapValues(rgbCount, circleRadius);
-  if (!initialApparentRadii) {
-    initialApparentRadii = apparentBallRadii;
-  }
-
-  for (const color in apparentBallRadii) {
-    const ratio = initialApparentRadii[color] / apparentBallRadii[color];
-    distancesFromBalls[color] = ratio * INITIAL_DISTANCES_FROM_BALLS[color];
-  }
-
-  const { x, z } = cameraPositionCoordinates(distancesFromBalls);
+  const estimatedDistancesFromBalls = estimateDistancesFromBalls(rgbCount);
+  const { x, z } = cameraPositionCoordinates(estimatedDistancesFromBalls);
   cameraLine.push({ x, z });
   cameraPosition.x = x;
   cameraPosition.z = z;
+
   segmentationCtx.putImageData(processedImageData, 0, 0);
-  drawOutput(distancesFromBalls);
+  drawOutput(estimatedDistancesFromBalls);
   requestAnimationFrame(loop);
 }

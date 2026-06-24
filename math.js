@@ -9,3 +9,17 @@ function circleRadius(area) {
 function mapValues(obj, fn) {
   return Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, fn(v)]));
 }
+
+function estimateDistancesFromBalls(rgbCount) {
+  const distancesFromBalls = { red: 0, green: 0, blue: 0 };
+  const apparentBallRadii = mapValues(rgbCount, circleRadius);
+  if (!initialApparentRadii) {
+    initialApparentRadii = apparentBallRadii;
+  }
+
+  for (const color in apparentBallRadii) {
+    const ratio = initialApparentRadii[color] / apparentBallRadii[color];
+    distancesFromBalls[color] = ratio * INITIAL_DISTANCES_FROM_BALLS[color];
+  }
+  return distancesFromBalls;
+}

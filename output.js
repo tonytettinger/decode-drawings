@@ -27,11 +27,7 @@ function drawOutput(currentDistancesFromCamera) {
   }
 
   //camera
-  ctx.beginPath();
-  const { x: initialX, z: initialZ } = cameraPosition;
-  ctx.arc(initialX, initialZ, 1, 0, Math.PI * 2);
-  ctx.fillStyle = "black";
-  ctx.fill();
+  drawCircle(ctx, cameraPosition.x, cameraPosition.z, 0.3, "black");
 
   //camera line
   cameraLine.forEach(({ x, z }) => drawCircle(ctx, x, z, 0.5, "black"));
